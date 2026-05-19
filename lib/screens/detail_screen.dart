@@ -21,9 +21,7 @@ class _DetailScreenState extends State<DetailScreen> {
   int _quantity = 1;
 
   void _incrementQty() {
-    if (_quantity < widget.product.stock) {
       setState(() => _quantity++);
-    }
   }
 
   void _decrementQty() {
@@ -36,10 +34,9 @@ class _DetailScreenState extends State<DetailScreen> {
     await HiveService.addToCart(
       username: widget.username,
       productId: widget.product.id,
-      title: widget.product.title,
-      price: widget.product.price,
+      name: widget.product.name,
       quantity: _quantity,
-      thumbnail: widget.product.thumbnail,
+      thumbnail: widget.product.background_images.isNotEmpty ? widget.product.background_images[0] : '',
     );
 
     if (!mounted) return;
@@ -47,7 +44,7 @@ class _DetailScreenState extends State<DetailScreen> {
     NotificationService.showTopNotification(
       context,
       'Keranjang Belanja',
-      '${widget.product.title} berhasil ditambahkan!',
+      '${widget.product.name} berhasil ditambahkan!',
     );
   }
 
@@ -71,9 +68,9 @@ class _DetailScreenState extends State<DetailScreen> {
             children: [
               Center(
                 child: Image.network(
-                  product.images.isNotEmpty
-                      ? product.images[0]
-                      : product.thumbnail,
+                  product.background_images.isNotEmpty
+                      ? product.background_images[0]
+                      : '',
                   height: 250,
                   fit: BoxFit.contain,
                   errorBuilder: (context, error, stackTrace) {
@@ -88,29 +85,10 @@ class _DetailScreenState extends State<DetailScreen> {
               const SizedBox(height: 20),
 
               Text(
-                product.title,
+                product.name,
                 style: const TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-
-              Text(
-                'Brand: ${product.brand} | Category: ${product.category}',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[600],
-                ),
-              ),
-              const SizedBox(height: 8),
-
-              Text(
-                '\$${product.price.toStringAsFixed(2)}',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.green[700],
                 ),
               ),
               const SizedBox(height: 8),
@@ -125,27 +103,39 @@ class _DetailScreenState extends State<DetailScreen> {
                   ),
                   const SizedBox(width: 16),
                   Text(
-                    '|  Stok: ${product.stock}',
+                    '(${product.ratings_count} Ratings)',
                     style: const TextStyle(fontSize: 16),
                   ),
                 ],
               ),
-
               const Divider(height: 32),
 
-              const Text(
-                'Deskripsi:',
-                style: TextStyle(
+              Text(
+                'Game ID: ${product.id}',
+                style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              const SizedBox(height: 8),
               Text(
-                product.description,
+                'Tanggal Rilis: ${product.released}',
                 style: const TextStyle(
-                  fontSize: 14,
-                  height: 1.5,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                'Jumlah Ulasan: ${product.reviews_count}',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                'Terakhir Diperbarui: ${product.updated_at}',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 24),

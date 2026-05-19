@@ -25,7 +25,21 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    if (password != '123230145') {
+    if (password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Password tidak boleh kosong!')),
+      );
+      return;
+    }
+
+    if (username.length < 5) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Username harus memiliki minimal 5 karakter!')),
+      );
+      return;
+    }
+
+    if (password != '145') {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Password salah!')),
       );
@@ -69,7 +83,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.storefront_outlined,
+                  Icons.gamepad_outlined,
                   size: 80,
                   color: Colors.indigo[400],
                 ),

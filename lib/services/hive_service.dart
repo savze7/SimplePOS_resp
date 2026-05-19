@@ -7,9 +7,8 @@ class HiveService {
   /// Key: "{username}_{productId}"
   static Future<void> addToCart({
     required String username,
-    required int productId,
-    required String title,
-    required double price,
+    required String productId,
+    required String name,
     required int quantity,
     required String thumbnail,
   }) async {
@@ -17,10 +16,8 @@ class HiveService {
     await cartBox.put(key, {
       'username': username,
       'productId': productId,
-      'title': title,
-      'price': price,
+      'name': name,
       'quantity': quantity,
-      'thumbnail': thumbnail,
     });
   }
 
@@ -39,7 +36,7 @@ class HiveService {
   }
 
   /// Menghapus item dari cart
-  static Future<void> removeFromCart(String username, int productId) async {
+  static Future<void> removeFromCart(String username, String productId) async {
     final key = '${username}_$productId';
     await cartBox.delete(key);
   }

@@ -1,45 +1,34 @@
 class Product {
-  final int id;
-  final String title;
-  final String description;
-  final String category;
-  final double price;
-  final double discountPercentage;
+  final String id;
+  final String released;
+  final String name;
   final double rating;
-  final int stock;
-  final String brand;
-  final String thumbnail;
-  final List<String> images;
-
+  final int ratings_count;
+  final int reviews_count;
+  final String updated_at;
+  final String background_images;
+  
   Product({
     required this.id,
-    required this.title,
-    required this.description,
-    required this.category,
-    required this.price,
-    required this.discountPercentage,
+    required this.released,
+    required this.name,
     required this.rating,
-    required this.stock,
-    required this.brand,
-    required this.thumbnail,
-    required this.images,
+    required this.ratings_count,
+    required this.reviews_count,
+    required this.updated_at,
+    required this.background_images,
   });
 
   factory Product.fromJson(Map<String, dynamic> json) {
     return Product(
       id: json['id'] ?? 0,
-      title: json['title'] ?? '',
-      description: json['description'] ?? '',
-      category: json['category'] ?? '',
-      price: (json['price'] ?? 0).toDouble(),
-      discountPercentage: (json['discountPercentage'] ?? 0).toDouble(),
+      released: json['released'] ?? '',
+      name: json['name'] ?? '',
       rating: (json['rating'] ?? 0).toDouble(),
-      stock: json['stock'] ?? 0,
-      brand: json['brand'] ?? 'Unknown',
-      thumbnail: json['thumbnail'] ?? '',
-      images: json['images'] != null
-          ? List<String>.from(json['images'])
-          : [],
+      ratings_count: json['ratings_count'] ?? 0,
+      reviews_count: json['reviews_count'] ?? 0,
+      updated_at: json['updated_at'] ?? '',
+      background_images: json['background_images']
     );
   }
 }

@@ -13,6 +13,7 @@ class CartScreen extends StatefulWidget {
 
 class _CartScreenState extends State<CartScreen> {
   List<Map<String, dynamic>> _cartItems = [];
+  int _quantity = 1;
 
   @override
   void initState() {
@@ -20,13 +21,22 @@ class _CartScreenState extends State<CartScreen> {
     _loadCart();
   }
 
+  void _incrementQty() {
+      setState(() => _quantity++);
+  }
+
+  void _decrementQty() {
+    if (_quantity > 1) {
+      setState(() => _quantity--);
+    }
+  }
   void _loadCart() {
     setState(() {
       _cartItems = HiveService.getCartItems(widget.username);
     });
   }
 
-  void _removeItem(int productId) async {
+  void _removeItem(String productId) async {
     await HiveService.removeFromCart(widget.username, productId);
     _loadCart();
 
@@ -40,13 +50,13 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
-  double _calculateTotal() {
-    double total = 0;
-    for (var item in _cartItems) {
-      total += (item['price'] as double) * (item['quantity'] as int);
-    }
-    return total;
-  }
+  // double _calculateTotal() {
+  //   double total = 0;
+  //   for (var item in _cartItems) {
+  //     total += (item['price'] as double) * (item['quantity'] as int);
+  //   }
+  //   return total;
+  // }
 
   @override
   Widget build(BuildContext context) {
@@ -106,24 +116,24 @@ class _CartScreenState extends State<CartScreen> {
                             ),
                           ),
                           title: Text(
-                            item['title'] ?? '',
+                            item['name'] ?? '',
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
-                          subtitle: Text(
-                            'Qty: ${item['quantity']} | Harga: \$${(item['price'] as double).toStringAsFixed(2)}',
-                            style: TextStyle(color: Colors.grey[600]),
-                          ),
+                          
+                          // subtitle: Text(
+                          //   'Qty: ${item['quantity']} | Harga: \$${(item['price'] as double).toStringAsFixed(2)}',
+                          //   style: TextStyle(color: Colors.grey[600]),
+                          // ),
                           trailing: IconButton(
                             icon: const Icon(Icons.delete, color: Colors.red),
                             onPressed: () =>
-                                _removeItem(item['productId'] as int),
+                                _removeItem(item['productId'] as String),
                           ),
                         ),
                       );
                     },
                   ),
                 ),
-
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -150,14 +160,14 @@ class _CartScreenState extends State<CartScreen> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      Text(
-                        '\$${_calculateTotal().toStringAsFixed(2)}',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.green[700],
-                        ),
-                      ),
+                      // Text(
+                      //   '\$${_calculateTotal().toStringAsFixed(2)}',
+                      //   style: TextStyle(
+                      //     fontSize: 18,
+                      //     fontWeight: FontWeight.bold,
+                      //     color: Colors.green[700],
+                      //   ),
+                      // ),
                     ],
                   ),
                 ),
