@@ -37,6 +37,7 @@ class _DetailScreenState extends State<DetailScreen> {
       name: widget.product.name,
       quantity: _quantity,
       thumbnail: widget.product.background_images.isNotEmpty ? widget.product.background_images[0] : '',
+      price: widget.product.price,
     );
 
     if (!mounted) return;
@@ -89,6 +90,15 @@ class _DetailScreenState extends State<DetailScreen> {
                 style: const TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                product.formattedPrice,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.green[700],
                 ),
               ),
               const SizedBox(height: 8),

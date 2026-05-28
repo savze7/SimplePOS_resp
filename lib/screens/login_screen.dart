@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'main_screen.dart';
@@ -13,6 +14,51 @@ class _LoginScreenState extends State<LoginScreen> {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLoading = false;
+  int _remainingSeconds = 0;
+  Timer? _lockoutTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkLockout();
+  }
+
+  Future<void> _checkLockout() async {
+    final prefs = await SharedPreferences.getInstance();
+    final lockoutTimeMs = prefs.getInt('lockout_time') ?? 0;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    if (lockoutTimeMs > nowMs) {
+      final diff = ((lockoutTimeMs - nowMs) / 1000).ceil();
+      setState(() {
+        _remainingSeconds = diff;
+      });
+      _startLockoutTimer(diff);
+    } else {
+      setState(() {
+        _remainingSeconds = 0;
+      });
+    }
+  }
+
+  void _startLockoutTimer(int seconds) {
+    _lockoutTimer?.cancel();
+    _remainingSeconds = seconds;
+    _lockoutTimer = Timer.periodic(const Duration(seconds: 1), (timer) async {
+      if (_remainingSeconds <= 1) {
+        timer.cancel();
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('lockout_time');
+        await prefs.setInt('failed_attempts', 0);
+        setState(() {
+          _remainingSeconds = 0;
+        });
+      } else {
+        setState(() {
+          _remainingSeconds--;
+        });
+      }
+    });
+  }
 
   void _login() async {
     final username = _usernameController.text.trim();
@@ -39,35 +85,66 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    if (password != '145') {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Password salah!')),
-      );
+    final prefs = await SharedPreferences.getInstance();
+    final lockoutTimeMs = prefs.getInt('lockout_time') ?? 0;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    if (lockoutTimeMs > nowMs) {
+      _checkLockout();
       return;
     }
 
-    setState(() => _isLoading = true);
+    if (password == '145') {
+      setState(() => _isLoading = true);
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('username', username);
+      await prefs.setInt('failed_attempts', 0);
+      await prefs.remove('lockout_time');
+      await prefs.setString('username', username);
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => MainScreen(username: username)),
-    );
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => MainScreen(username: username)),
+      );
+    } else {
+      int failedAttempts = (prefs.getInt('failed_attempts') ?? 0) + 1;
+      await prefs.setInt('failed_attempts', failedAttempts);
+
+      if (failedAttempts >= 3) {
+        final lockoutExpiration = DateTime.now().millisecondsSinceEpoch + 30000; // 30 seconds
+        await prefs.setInt('lockout_time', lockoutExpiration);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Terlalu banyak percobaan! Login dikunci 30 detik.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        _startLockoutTimer(30);
+      } else {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Login gagal! Sisa percobaan: ${3 - failedAttempts} kali.'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    }
   }
 
   @override
   void dispose() {
     _usernameController.dispose();
     _passwordController.dispose();
+    _lockoutTimer?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final isLocked = _remainingSeconds > 0;
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: Center(
@@ -83,24 +160,30 @@ class _LoginScreenState extends State<LoginScreen> {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.gamepad_outlined,
+                  Icons.point_of_sale,
                   size: 80,
                   color: Colors.indigo[400],
                 ),
               ),
               const SizedBox(height: 16),
               const Text(
-                'Toko Online',
+                'POS Game Cashier',
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
                   color: Colors.black87,
                 ),
               ),
+              const SizedBox(height: 8),
+              const Text(
+                'Please sign in to continue',
+                style: TextStyle(fontSize: 16, color: Colors.grey),
+              ),
               const SizedBox(height: 40),
 
               TextField(
                 controller: _usernameController,
+                enabled: !isLocked && !_isLoading,
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.person),
                   hintText: 'Username',
@@ -114,6 +197,7 @@ class _LoginScreenState extends State<LoginScreen> {
               TextField(
                 controller: _passwordController,
                 obscureText: true,
+                enabled: !isLocked && !_isLoading,
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.lock),
                   hintText: 'Password',
@@ -122,13 +206,39 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
               ),
+              
+              if (isLocked) ...[
+                const SizedBox(height: 24),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.red[50],
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.red[200]!),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.lock_clock, color: Colors.red),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Sistem terkunci! Coba lagi dalam $_remainingSeconds detik.',
+                          style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              
               const SizedBox(height: 24),
 
               SizedBox(
                 width: double.infinity,
                 height: 50,
                 child: ElevatedButton(
-                  onPressed: _isLoading ? null : _login,
+                  onPressed: (_isLoading || isLocked) ? null : _login,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.indigo[500],
                     foregroundColor: Colors.white,
